@@ -1,0 +1,2 @@
+export const products=[{name:'Fresh Roma Tomatoes',store:'MegaMart',price:2.50,old:3.30,image:'tomato'},{name:'Artisanal Sourdough',store:'Bakehouse',price:5.10,old:6.80,image:'bread'},{name:'Premium Banana Bundle',store:'Fresh Market',price:1.99,old:3.40,image:'banana'},{name:'Blueberries (250g)',store:'The Berry Co.',price:3.90,old:6.50,image:'berries'},{name:'Fresh Salmon Fillet',store:'Ocean Fresh',price:12.40,old:16.55,image:'salmon'}];
+export const shops=[['The Green Pantry','4.8','$15.00'],['Artisan Market','4.9','$20.00'],['Daily Fresh Mart','4.7','$10.00']];

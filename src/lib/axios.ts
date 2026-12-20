@@ -2,36 +2,91 @@ import axios from "axios";
 
 import { store } from "../app/store/store";
 
+import type {
+    Role
+} from "../features/auth/types/auth.types";
 
-export const api = axios.create({
 
-    baseURL:
-        import.meta.env.VITE_API_BASE_URL ||
-        "http://localhost:4001/api/v1",
+const baseURL =
+    import.meta.env.VITE_API_BASE_URL ||
+    "http://localhost:4001/api/v1";
 
-    withCredentials: true,
 
-    timeout: 15000,
+function createApiClient(role?: Role) {
 
-    headers: {
-        "Content-Type": "application/json"
+
+    const client = axios.create({
+
+        baseURL,
+
+        withCredentials: true,
+
+        timeout: 15000,
+
+        headers: {
+
+            "Content-Type": "application/json"
+
+        }
+
+    });
+
+
+    if (role) {
+
+        client.interceptors.request.use(config => {
+
+
+            const accessToken =
+                store.getState().auth[role].accessToken;
+
+
+            if (accessToken) {
+
+                config.headers.Authorization =
+                    `Bearer ${accessToken}`;
+
+            }
+
+
+            return config;
+
+        });
+
     }
 
-});
+
+    return client;
+
+}
 
 
-api.interceptors.request.use((config) => {
+// Public authentication requests
 
-    const accessToken =
-        store.getState().auth.accessToken;
+export const publicApi = createApiClient();
 
-    if (accessToken) {
 
-        config.headers.Authorization =
-            `Bearer ${accessToken}`;
+// Customer requests
 
-    }
+export const userApi = createApiClient("USER");
 
-    return config;
 
-});
+// Admin requests
+
+export const adminApi = createApiClient("ADMIN");
+
+
+// Vendor requests
+
+export const vendorApi = createApiClient("VENDOR");
+
+
+// Delivery agent requests
+
+export const deliveryApi =
+    createApiClient("DELIVERY_AGENT");
+
+
+// Default customer API
+
+export default userApi;

@@ -1,17 +1,38 @@
-import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import {
+    createSlice,
+    type PayloadAction
+} from "@reduxjs/toolkit";
 
 import type {
+    AuthSession,
     AuthState,
-    Account
+    CredentialsPayload,
+    Role
 } from "../types/auth.types";
+
+
+const createInitialSession = (): AuthSession => ({
+
+    account: null,
+
+    accessToken: null,
+
+    isAuthenticated: false,
+
+    isInitializing: true
+
+});
 
 
 const initialState: AuthState = {
 
-    account: null,
-    accessToken: null,
-    isAuthenticated: false,
-    isInitializing: true
+    USER: createInitialSession(),
+
+    ADMIN: createInitialSession(),
+
+    VENDOR: createInitialSession(),
+
+    DELIVERY_AGENT: createInitialSession()
 
 };
 
@@ -24,34 +45,75 @@ const authSlice = createSlice({
 
     reducers: {
 
+
         setCredentials: (
             state,
-            action: PayloadAction<{
-                account: Account;
-                accessToken: string;
-            }>
+            action: PayloadAction<CredentialsPayload>
         ) => {
 
-            state.account = action.payload.account;
+            const { account, accessToken } =
+                action.payload;
 
-            state.accessToken =
-                action.payload.accessToken;
+            const role = account.role;
 
-            state.isAuthenticated = true;
 
-            state.isInitializing = false;
+            state[role] = {
+
+                account,
+
+                accessToken,
+
+                isAuthenticated: true,
+
+                isInitializing: false
+
+            };
 
         },
 
-        clearCredentials: (state) => {
 
-            state.account = null;
+        clearCredentials: (
+            state,
+            action: PayloadAction<Role>
+        ) => {
 
-            state.accessToken = null;
+            const role = action.payload;
 
-            state.isAuthenticated = false;
 
-            state.isInitializing = false;
+            state[role] = {
+
+                account: null,
+
+                accessToken: null,
+
+                isAuthenticated: false,
+
+                isInitializing: false
+
+            };
+
+        },
+
+
+        setInitializing: (
+
+            state,
+
+            action: PayloadAction<{
+
+                role: Role;
+
+                isInitializing: boolean;
+
+            }>
+
+        ) => {
+
+            const { role, isInitializing } =
+                action.payload;
+
+            state[role].isInitializing =
+                isInitializing;
 
         }
 
@@ -61,8 +123,13 @@ const authSlice = createSlice({
 
 
 export const {
+
     setCredentials,
-    clearCredentials
+
+    clearCredentials,
+
+    setInitializing
+
 } = authSlice.actions;
 
 

@@ -7,11 +7,11 @@ import {
     LogOut
 } from "lucide-react";
 
-import { useAppSelector } from "../../app/store/hooks";
 
 import { useLogout } from "../../features/auth/hooks/useLogout";
 
 import LogoutConfirmDialog from "../../components/common/LogoutConfirmDialog";
+import {useAuth} from "../../features/auth/hooks/useAuth";
 
 
 const stats = [
@@ -41,11 +41,9 @@ const stats = [
 
 export default function VendorDashboardPage() {
 
-    const account = useAppSelector(
-        state => state.auth.account
-    );
+    const { account } = useAuth("VENDOR");
 
-    const logout = useLogout("/vendor/login");
+    const logout = useLogout("VENDOR","/vendor/login");
 
 
     return (

@@ -1,11 +1,8 @@
-import {
-    useEffect,
-    type ReactNode
-} from "react";
-
-import { authApi } from "../../features/auth/authApi";
+import { useEffect, type ReactNode } from "react";
 
 import { useAppDispatch } from "../store/hooks";
+
+import { authApi } from "../../features/auth/authApi";
 
 import {
     setCredentials,
@@ -13,42 +10,108 @@ import {
 } from "../../features/auth/store/authSlice";
 
 import type {
+    Role,
     LoginResponse
 } from "../../features/auth/types/auth.types";
 
 
-// Prevent duplicate refresh requests
+const roles: Role[] = [
 
-let restorePromise:
-    Promise<LoginResponse["data"]> | null = null;
+    "USER",
+
+    "ADMIN",
+
+    "VENDOR",
+
+    "DELIVERY_AGENT"
+
+];
 
 
-function restoreSession() {
+const restorePromises = new Map<
+    Role,
+    Promise<LoginResponse>
+>();
 
-    if (!restorePromise) {
 
-        restorePromise = authApi.refresh()
+// ========================================
+// Restore role-specific session
+// ========================================
 
-            .then(response => response.data.data)
+function restoreSession(
+    role: Role
+): Promise<LoginResponse> {
 
-            .finally(() => {
+    const existing = restorePromises.get(role);
 
-                restorePromise = null;
+    if (existing) {
 
-            });
+        return existing;
 
     }
 
-    return restorePromise;
+
+    // Extract response body from AxiosResponse
+
+    const request = async (): Promise<LoginResponse> => {
+
+        const response =
+            await authApi.refreshToken(role);
+
+        return response.data;
+
+    };
+
+
+    // Prevent simultaneous refresh requests
+    // for the same role across supported browser tabs
+
+    const promise = (
+
+        navigator.locks
+
+            ? navigator.locks.request(
+                `easybuy-refresh-${role}`,
+                request
+            )
+
+            : request()
+
+    ).finally(() => {
+
+        restorePromises.delete(role);
+
+    });
+
+
+    restorePromises.set(role, promise);
+
+
+    return promise;
 
 }
 
 
-export default function AuthProvider({
-    children
-}: {
+// ========================================
+// Provider props
+// ========================================
+
+interface AuthProviderProps {
+
     children: ReactNode;
-}) {
+
+}
+
+
+// ========================================
+// Authentication provider
+// ========================================
+
+export default function AuthProvider({
+
+    children
+
+}: AuthProviderProps) {
 
     const dispatch = useAppDispatch();
 
@@ -57,32 +120,73 @@ export default function AuthProvider({
 
         let active = true;
 
-        restoreSession()
 
-            .then(data => {
+        async function restore(role: Role) {
 
-                if (active) {
+            try {
 
-                    dispatch(
-                        setCredentials({
-                            accessToken: data.accessToken,
-                            account: data.account
-                        })
-                    );
+                const response =
+                    await restoreSession(role);
+
+
+                if (!active) return;
+
+
+                const { account, accessToken } =
+                    response.data;
+
+
+                // Validate account role and status
+
+                if (
+                    account.role !== role ||
+                    account.status !== "ACTIVE"
+                ) {
+
+                    dispatch(clearCredentials(role));
+
+                    return;
 
                 }
 
-            })
 
-            .catch(() => {
+                // Restore only the requested role
+
+                dispatch(
+
+                    setCredentials({
+
+                        account,
+
+                        accessToken
+
+                    })
+
+                );
+
+            } catch {
+
+                // Missing or expired session
 
                 if (active) {
 
-                    dispatch(clearCredentials());
+                    dispatch(clearCredentials(role));
 
                 }
 
-            });
+            }
+
+        }
+
+
+        // Restore all role-specific sessions
+
+        void Promise.all(
+
+            roles.map(role => restore(role))
+
+        );
+
 
         return () => {
 

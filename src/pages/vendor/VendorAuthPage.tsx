@@ -21,7 +21,9 @@ import {
     Store,
     Eye,
     EyeOff,
-    LoaderCircle
+    LoaderCircle,
+    Clock,
+    AlertCircle
 } from "lucide-react";
 
 import VendorAuthLayout from "../../features/vendor/components/VendorAuthLayout";
@@ -180,18 +182,33 @@ export default function VendorAuthPage({
 
     const [params] = useSearchParams();
 
+
+    // Error states
+
     const [error, setError] = useState("");
+
+    const [errorType, setErrorType] =
+        useState<"error" | "warning">("error");
+
+
+    // Password visibility
 
     const [showPassword, setShowPassword] =
         useState(false);
+
+
+    // OTP resend loading
 
     const [isResending, setIsResending] =
         useState(false);
 
 
     const {
+
         register,
+
         handleSubmit,
+
         getValues,
 
         formState: {
@@ -204,11 +221,15 @@ export default function VendorAuthPage({
         resolver: zodResolver(schemas[mode]),
 
         defaultValues: {
+
             email: params.get("email") || ""
+
         }
 
     });
 
+
+    // Handle form submission
 
     const submit = async (
         data: Record<string, string>
@@ -216,72 +237,105 @@ export default function VendorAuthPage({
 
         setError("");
 
+        setErrorType("error");
+
+
         const query =
             "?email=" + encodeURIComponent(data.email);
 
 
         try {
 
-            // Vendor login
+            // ====================================
+            // VENDOR LOGIN
+            // ====================================
 
             if (mode === "login") {
 
-                const response = await authApi.vendorLogin({
+                const response =
+                    await authApi.vendorLogin({
 
-                    email: data.email,
+                        email: data.email,
 
-                    password: data.password
+                        password: data.password
 
-                });
+                    });
 
 
                 const {
+
                     accessToken,
+
                     account
+
                 } = response.data.data;
 
+
+                // Validate vendor role and account status
 
                 if (
                     account.role !== "VENDOR" ||
                     account.status !== "ACTIVE"
                 ) {
 
-                    await authApi.logout();
+                    try {
 
-                    dispatch(clearCredentials());
+                        await authApi.logout("VENDOR");
 
-                    toast.error(
-                        "You are not authorized to access the vendor portal."
-                    );
+                    } finally {
+
+                        dispatch(clearCredentials('VENDOR'));
+
+                    }
+
+
+                    const message =
+                        "You are not authorized to access the vendor portal.";
+
+                    setError(message);
+
+                    toast.error(message);
 
                     return;
 
                 }
 
 
+                // Store authenticated account in Redux
+
                 dispatch(
+
                     setCredentials({
+
                         accessToken,
+
                         account
+
                     })
+
                 );
 
 
                 toast.success("Vendor login successful", {
 
-                    description: `Welcome back, ${account.name}!`
+                    description:
+                        `Welcome back, ${account.name}!`
 
                 });
 
 
                 navigate("/vendor/dashboard", {
+
                     replace: true
+
                 });
 
             }
 
 
-            // Vendor registration
+            // ====================================
+            // VENDOR REGISTRATION
+            // ====================================
 
             else if (mode === "register") {
 
@@ -302,19 +356,24 @@ export default function VendorAuthPage({
 
                 toast.success("Registration successful", {
 
-                    description: "Please verify your email address."
+                    description:
+                        "Please verify your email address."
 
                 });
 
 
                 navigate("/vendor/verify-otp" + query, {
+
                     replace: true
+
                 });
 
             }
 
 
-            // Email verification
+            // ====================================
+            // EMAIL OTP VERIFICATION
+            // ====================================
 
             else if (mode === "verify-otp") {
 
@@ -329,19 +388,24 @@ export default function VendorAuthPage({
 
                 toast.success("Email verified successfully", {
 
-                    description: "Your account is awaiting admin approval."
+                    description:
+                        "Your account is awaiting admin approval."
 
                 });
 
 
                 navigate("/vendor/pending-approval", {
+
                     replace: true
+
                 });
 
             }
 
 
-            // Forgot password
+            // ====================================
+            // FORGOT PASSWORD
+            // ====================================
 
             else if (mode === "forgot-password") {
 
@@ -350,7 +414,8 @@ export default function VendorAuthPage({
 
                 toast.success("Password reset requested", {
 
-                    description: "If eligible, you will receive a reset code."
+                    description:
+                        "If eligible, you will receive a reset code."
 
                 });
 
@@ -360,7 +425,9 @@ export default function VendorAuthPage({
             }
 
 
-            // Reset password
+            // ====================================
+            // RESET PASSWORD
+            // ====================================
 
             else if (mode === "reset-password") {
 
@@ -381,20 +448,144 @@ export default function VendorAuthPage({
 
 
                 navigate("/vendor/login" + query, {
+
                     replace: true
+
                 });
 
             }
 
         } catch (error) {
 
-            const message = axios.isAxiosError(error)
 
-                ? error.response?.data?.message ||
-                  "Unable to complete your request."
+            // ====================================
+            // ERROR HANDLING
+            // ====================================
 
-                : "Something went wrong.";
+            let message = "Something went wrong.";
 
+
+            if (axios.isAxiosError(error)) {
+
+                const response = error.response?.data;
+
+
+                const code =
+                    response?.code ||
+                    response?.errorCode;
+
+
+                message =
+                    response?.message ||
+                    "Unable to complete your request.";
+
+
+                // Handle vendor login errors
+
+                if (mode === "login") {
+
+                    switch (code) {
+
+
+                        // Pending admin approval
+
+                        case "ACCOUNT_PENDING_APPROVAL":
+
+                            message =
+                                "Your account is awaiting admin approval. Please try again once your account has been approved.";
+
+                            setErrorType("warning");
+
+                            setError(message);
+
+                            toast.warning(
+                                "Awaiting admin approval",
+                                {
+                                    description: message
+                                }
+                            );
+
+                            return;
+
+
+                        // Rejected account
+
+                        case "ACCOUNT_REJECTED":
+
+                            message =
+                                "Your vendor account application has been rejected. Please contact support for further assistance.";
+
+                            break;
+
+
+                        // Blocked account
+
+                        case "ACCOUNT_BLOCKED":
+
+                            message =
+                                "Your account has been blocked. Please contact support.";
+
+                            break;
+
+
+                        // Deactivated account
+
+                        case "ACCOUNT_DEACTIVATED":
+
+                            message =
+                                "Your account has been deactivated.";
+
+                            break;
+
+
+                        // Email not verified
+
+                        case "EMAIL_NOT_VERIFIED":
+
+                            message =
+                                "Please verify your email before logging in.";
+
+                            setErrorType("warning");
+
+                            setError(message);
+
+                            toast.warning(message);
+
+                            return;
+
+
+                        // Account not active
+
+                        case "ACCOUNT_NOT_ACTIVE":
+
+                            message =
+                                "Your vendor account is not active.";
+
+                            break;
+
+
+                        // Invalid credentials
+
+                        case "INVALID_CREDENTIALS":
+
+                            message =
+                                "Invalid email or password.";
+
+                            break;
+
+
+                        default:
+
+                            break;
+
+                    }
+
+                }
+
+            }
+
+
+            setErrorType("error");
 
             setError(message);
 
@@ -405,16 +596,21 @@ export default function VendorAuthPage({
     };
 
 
-    // Resend OTP
+    // ====================================
+    // RESEND OTP
+    // ====================================
 
     const handleResendOtp = async () => {
 
         if (isResending) return;
 
+
         const email = getValues("email");
 
 
-        if (!vendorOtpSchema.shape.email.safeParse(email).success) {
+        if (
+            !vendorOtpSchema.shape.email.safeParse(email).success
+        ) {
 
             toast.error("Enter a valid email address");
 
@@ -425,12 +621,17 @@ export default function VendorAuthPage({
 
         setIsResending(true);
 
+
         try {
 
             await authApi.resend(email);
 
+
             toast.success("Verification code requested", {
-                description: "If eligible, a new code will be sent."
+
+                description:
+                    "If eligible, a new code will be sent."
+
             });
 
         } catch (error) {
@@ -455,16 +656,32 @@ export default function VendorAuthPage({
     };
 
 
+    // ====================================
+    // USER INTERFACE
+    // ====================================
+
     return (
 
         <VendorAuthLayout>
 
-            <div className="w-14 h-14 bg-green-50 text-green-700 rounded-2xl flex items-center justify-center mb-5">
+
+            {/* Vendor icon */}
+
+            <div className="
+                w-14 h-14
+                bg-green-50
+                text-green-700
+                rounded-2xl
+                flex items-center justify-center
+                mb-5
+            ">
 
                 <Store size={30} />
 
             </div>
 
+
+            {/* Page title */}
 
             <h1 className="text-3xl font-bold text-gray-900">
 
@@ -480,10 +697,18 @@ export default function VendorAuthPage({
             </p>
 
 
+            {/* Authentication form */}
+
             <form
+
                 onSubmit={handleSubmit(submit)}
+
                 className="space-y-5"
+
             >
+
+
+                {/* Dynamic form fields */}
 
                 {fields[mode].map(field => {
 
@@ -495,9 +720,17 @@ export default function VendorAuthPage({
 
                         <div key={field}>
 
+
                             <label
+
                                 htmlFor={field}
-                                className="block text-sm font-medium text-gray-700 mb-2"
+
+                                className="
+                                    block text-sm
+                                    font-medium
+                                    text-gray-700 mb-2
+                                "
+
                             >
 
                                 {labels[field]}
@@ -523,61 +756,96 @@ export default function VendorAuthPage({
 
                                             : field === "email"
                                                 ? "email"
+
                                                 : field === "phone"
                                                     ? "tel"
+
                                                     : "text"
 
                                     }
 
+
                                     autoComplete={
 
                                         field === "email"
+
                                             ? "email"
 
                                             : field === "phone"
+
                                                 ? "tel"
 
                                                 : field === "name"
+
                                                     ? "name"
 
                                                     : field === "otp"
+
                                                         ? "one-time-code"
 
                                                         : isPassword
+
                                                             ? mode === "login"
+
                                                                 ? "current-password"
+
                                                                 : "new-password"
 
                                                             : undefined
 
                                     }
 
+
                                     inputMode={
+
                                         field === "otp"
+
                                             ? "numeric"
+
                                             : undefined
+
                                     }
+
 
                                     maxLength={
+
                                         field === "otp"
+
                                             ? 6
+
                                             : undefined
+
                                     }
+
 
                                     placeholder={
+
                                         `Enter ${labels[field].toLowerCase()}`
+
                                     }
 
-                                    className={`w-full h-12 border rounded-xl px-4 outline-none focus:ring-2 focus:ring-green-600 ${
-                                        isPassword ? "pr-12" : ""
-                                    } ${
-                                        errors[field]
+
+                                    className={`
+                                        w-full h-12 border
+                                        rounded-xl px-4
+                                        outline-none
+                                        focus:ring-2
+                                        focus:ring-green-600
+
+                                        ${isPassword ? "pr-12" : ""}
+
+                                        ${errors[field]
+
                                             ? "border-red-500"
-                                            : "border-gray-200"
-                                    }`}
+
+                                            : "border-gray-200"}
+
+                                    `}
 
                                 />
 
+
+                                {/* Password visibility button */}
 
                                 {isPassword && (
 
@@ -586,16 +854,29 @@ export default function VendorAuthPage({
                                         type="button"
 
                                         aria-label={
+
                                             showPassword
+
                                                 ? "Hide password"
+
                                                 : "Show password"
+
                                         }
+
 
                                         onClick={() =>
-                                            setShowPassword(!showPassword)
+
+                                            setShowPassword(
+                                                previous => !previous
+                                            )
+
                                         }
 
-                                        className="absolute right-4 top-3 text-gray-400"
+
+                                        className="
+                                            absolute right-4
+                                            top-3 text-gray-400
+                                        "
 
                                     >
 
@@ -614,11 +895,18 @@ export default function VendorAuthPage({
                             </div>
 
 
+                            {/* Field validation errors */}
+
                             {errors[field]?.message && (
 
-                                <p className="text-red-600 text-xs mt-1">
+                                <p className="
+                                    text-red-600
+                                    text-xs mt-1
+                                ">
 
-                                    {String(errors[field]?.message)}
+                                    {String(
+                                        errors[field]?.message
+                                    )}
 
                                 </p>
 
@@ -631,13 +919,22 @@ export default function VendorAuthPage({
                 })}
 
 
+                {/* Forgot password link */}
+
                 {mode === "login" && (
 
                     <div className="text-right">
 
                         <Link
+
                             to="/vendor/forgot-password"
-                            className="text-sm text-green-700 font-medium"
+
+                            className="
+                                text-sm
+                                text-green-700
+                                font-medium
+                            "
+
                         >
 
                             Forgot password?
@@ -649,19 +946,64 @@ export default function VendorAuthPage({
                 )}
 
 
+                {/* Account approval warnings and errors */}
+
                 {error && (
 
                     <div
+
                         role="alert"
-                        className="bg-red-50 text-red-600 rounded-xl p-3 text-sm"
+
+                        className={`
+                            flex items-start gap-3
+                            rounded-xl border
+                            p-4 text-sm
+
+                            ${errorType === "warning"
+
+                                ? "bg-amber-50 border-amber-200 text-amber-700"
+
+                                : "bg-red-50 border-red-200 text-red-600"}
+
+                        `}
+
                     >
 
-                        {error}
+                        {errorType === "warning" ? (
+
+                            <Clock
+
+                                size={20}
+
+                                className="shrink-0 mt-0.5"
+
+                            />
+
+                        ) : (
+
+                            <AlertCircle
+
+                                size={20}
+
+                                className="shrink-0 mt-0.5"
+
+                            />
+
+                        )}
+
+
+                        <p className="leading-6">
+
+                            {error}
+
+                        </p>
 
                     </div>
 
                 )}
 
+
+                {/* Submit button */}
 
                 <button
 
@@ -669,18 +1011,33 @@ export default function VendorAuthPage({
 
                     disabled={isSubmitting}
 
-                    className="w-full bg-[#05652f] hover:bg-green-800 text-white py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+                    className="
+                        w-full
+                        bg-[#05652f]
+                        hover:bg-green-800
+                        text-white
+                        py-3.5
+                        rounded-xl
+                        font-semibold
+                        flex items-center
+                        justify-center gap-2
+                        disabled:opacity-60
+                    "
 
                 >
 
                     {isSubmitting && (
 
                         <LoaderCircle
+
                             size={18}
+
                             className="animate-spin"
+
                         />
 
                     )}
+
 
                     {isSubmitting
 
@@ -695,6 +1052,8 @@ export default function VendorAuthPage({
             </form>
 
 
+            {/* Resend OTP button */}
+
             {mode === "verify-otp" && (
 
                 <button
@@ -705,7 +1064,12 @@ export default function VendorAuthPage({
 
                     onClick={handleResendOtp}
 
-                    className="block mx-auto mt-5 text-green-700 text-sm font-medium disabled:opacity-50"
+                    className="
+                        block mx-auto mt-5
+                        text-green-700
+                        text-sm font-medium
+                        disabled:opacity-50
+                    "
 
                 >
 
@@ -722,7 +1086,12 @@ export default function VendorAuthPage({
             )}
 
 
-            <div className="text-center text-sm text-gray-500 mt-6">
+            {/* Navigation links */}
+
+            <div className="
+                text-center text-sm
+                text-gray-500 mt-6
+            ">
 
                 {mode === "login" ? (
 
@@ -731,8 +1100,14 @@ export default function VendorAuthPage({
                         New to EasyBuy?{" "}
 
                         <Link
+
                             to="/vendor/register"
-                            className="font-semibold text-green-700"
+
+                            className="
+                                font-semibold
+                                text-green-700
+                            "
+
                         >
 
                             Register as vendor
@@ -744,8 +1119,14 @@ export default function VendorAuthPage({
                 ) : (
 
                     <Link
+
                         to="/vendor/login"
-                        className="font-semibold text-green-700"
+
+                        className="
+                            font-semibold
+                            text-green-700
+                        "
+
                     >
 
                         Back to vendor login

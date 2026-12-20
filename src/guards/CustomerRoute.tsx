@@ -3,8 +3,7 @@ import {
     Outlet
 } from "react-router-dom";
 
-import { useAppSelector } from "../app/store/hooks";
-
+import{useAuth} from "../features/auth/hooks/useAuth";
 
 export default function CustomerRoute() {
 
@@ -12,7 +11,7 @@ export default function CustomerRoute() {
         account,
         isAuthenticated,
         isInitializing
-    } = useAppSelector(state => state.auth);
+    } = useAuth("USER");
 
 
     if (isInitializing) {

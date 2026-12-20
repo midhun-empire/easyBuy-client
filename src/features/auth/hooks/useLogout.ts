@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { queryClient } from "../../../lib/queryClient";
+
 import { toast } from "sonner";
 
 import { authApi } from "../authApi";
@@ -10,13 +12,17 @@ import { useAppDispatch } from "../../../app/store/hooks";
 
 import { clearCredentials } from "../store/authSlice";
 
+import type { Role } from "../types/auth.types";
 
-export function useLogout(redirectTo: string = "/") {
+
+export function useLogout(
+    role: Role,
+    redirectTo: string = "/"
+) {
 
     const dispatch = useAppDispatch();
 
     const navigate = useNavigate();
-
 
     const [isOpen, setIsOpen] = useState(false);
 
@@ -60,35 +66,86 @@ export function useLogout(redirectTo: string = "/") {
 
         try {
 
-            // Call backend logout API
-
-            await authApi.logout();
-
-
-            // Clear Redux authentication state
-
-            dispatch(clearCredentials());
+            // Logout only the requested role
+            
+            const logout = () => authApi.logout(role);
 
 
-            // Close confirmation dialog
+            // Prevent refresh and logout from running
+            // simultaneously for the same role
+
+            if (navigator.locks) {
+
+                await navigator.locks.request(
+                    `easybuy-refresh-${role}`,
+                    logout
+                );
+
+            } else {
+
+                await logout();
+
+            }
+
+
+            // Clear only the requested role's credentials
+
+            dispatch(clearCredentials(role));
+
+
+            // Identify queries belonging to this role
+
+            const queryKeys: string[][] = [[role]];
+
+
+            // Existing admin query keys
+
+            if (role === "ADMIN") {
+
+                queryKeys.push(
+                    ["admin-accounts"],
+                    ["admin-account"]
+                );
+
+            }
+
+
+            // Cancel only this role's active queries
+
+            await Promise.all(
+
+                queryKeys.map(queryKey =>
+
+                    queryClient.cancelQueries({
+                        queryKey
+                    })
+
+                )
+
+            );
+
+
+            // Remove only this role's cached data
+
+            queryKeys.forEach(queryKey => {
+
+                queryClient.removeQueries({
+                    queryKey
+                });
+
+            });
+
 
             setIsOpen(false);
 
 
-            // Display success notification
+            toast.success("Logged out successfully");
 
-            toast.success("Logged out successfully", {
-
-                description: "You have been securely signed out."
-
-            });
-
-
-            // Redirect based on portal
 
             navigate(redirectTo, {
                 replace: true
             });
+
 
         } catch {
 

@@ -1,8 +1,6 @@
-
 import { NavLink } from "react-router-dom";
 
 import {
-
     LayoutDashboard,
     Users,
     Store,
@@ -15,7 +13,6 @@ import {
     Settings,
     Headset,
     LogOut
-
 } from "lucide-react";
 
 import { useLogout } from "../../features/auth/hooks/useLogout";
@@ -90,16 +87,21 @@ const menuItems = [
 
 export default function AdminSidebar() {
 
-    // Redirect admin to admin login after logout
+    // Role-specific logout
 
-    const logout = useLogout("/admin/login");
+    const logout = useLogout("ADMIN", "/admin/login");
 
 
     return (
 
         <>
 
-            <aside className="w-64 shrink-0 bg-white border-r border-gray-200 flex flex-col min-h-screen sticky top-0 h-screen overflow-y-auto">
+            <aside className="
+                w-64 shrink-0 bg-white
+                border-r border-gray-200
+                flex flex-col min-h-screen
+                sticky top-0 h-screen overflow-y-auto
+            ">
 
                 {/* Logo */}
 
@@ -110,7 +112,6 @@ export default function AdminSidebar() {
                         EasyBuy
 
                     </h1>
-
 
                     <p className="text-sm text-gray-600 mt-1">
 
@@ -133,9 +134,14 @@ export default function AdminSidebar() {
 
                             to={`/admin/${item.path}`}
 
+                            end
+
                             className={({ isActive }) =>
 
-                                `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
+                                `flex items-center gap-3
+                                px-4 py-3 rounded-xl
+                                text-sm font-medium
+                                transition-colors ${
 
                                     isActive
 
@@ -168,7 +174,12 @@ export default function AdminSidebar() {
 
                         to="/admin/support"
 
-                        className="flex items-center justify-center gap-2 bg-indigo-100 text-indigo-800 rounded-full py-3 text-sm font-medium"
+                        className="
+                            flex items-center justify-center
+                            gap-2 bg-indigo-100
+                            text-indigo-800 rounded-full
+                            py-3 text-sm font-medium
+                        "
 
                     >
 
@@ -187,7 +198,17 @@ export default function AdminSidebar() {
 
                         onClick={logout.openDialog}
 
-                        className="flex items-center gap-3 text-gray-700 px-4 py-3 w-full hover:bg-red-50 hover:text-red-600 rounded-xl"
+                        disabled={logout.isLoading}
+
+                        className="
+                            flex items-center gap-3
+                            text-gray-700 px-4 py-3
+                            w-full hover:bg-red-50
+                            hover:text-red-600 rounded-xl
+                            transition-colors
+                            disabled:opacity-50
+                            disabled:cursor-not-allowed
+                        "
 
                     >
 

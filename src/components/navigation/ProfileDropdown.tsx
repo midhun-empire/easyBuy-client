@@ -66,14 +66,14 @@ export default function ProfileDropdown() {
 
     const account = useAppSelector(
 
-        state => state.auth.account
+        state => state.auth.USER.account
 
     );
 
 
     // Reusable logout hook
 
-    const logout = useLogout("/");
+    const logout = useLogout("USER","/");
 
 
     // Close dropdown when clicking outside

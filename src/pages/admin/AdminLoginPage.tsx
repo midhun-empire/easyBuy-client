@@ -28,11 +28,10 @@ import {
 
 import {
     useAppDispatch,
-    useAppSelector
 } from "../../app/store/hooks";
 
 import { authApi } from "../../features/auth/authApi";
-
+import { useAuth } from "../../features/auth/hooks/useAuth";
 import {
     setCredentials
 } from "../../features/auth/store/authSlice";
@@ -66,8 +65,11 @@ export default function AdminLoginPage() {
 
     const dispatch = useAppDispatch();
 
-    const { account, isInitializing } =
-        useAppSelector(state => state.auth);
+   const {
+    account,
+    isAuthenticated,
+    isInitializing
+} = useAuth("ADMIN");
 
     const [showPassword, setShowPassword] =
         useState(false);
@@ -108,7 +110,7 @@ export default function AdminLoginPage() {
 
             if (account.role !== "ADMIN") {
 
-                await authApi.logout();
+                await authApi.logout("ADMIN");
 
                 setError(
                     "You are not authorized to access the admin portal."

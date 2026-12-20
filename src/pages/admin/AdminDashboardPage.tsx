@@ -17,13 +17,12 @@ import OrderOverview from "../../features/admin/dashboard/components/OrderOvervi
 import {
     dashboardStats
 } from "../../features/admin/dashboard/data/dashboardData";
+import { useAuth } from "../../features/auth/hooks/useAuth";
 
 
 export default function AdminDashboardPage() {
 
-    const account = useAppSelector(
-        state => state.auth.account
-    );
+   const { account } = useAuth("ADMIN");
 
 
     const today = new Date().toLocaleDateString(

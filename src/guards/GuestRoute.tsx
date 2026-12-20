@@ -3,61 +3,80 @@ import {
     Outlet
 } from "react-router-dom";
 
-import { useAppSelector } from "../app/store/hooks";
+import { useAuth } from "../features/auth/hooks/useAuth";
+
+import type { Role } from "../features/auth/types/auth.types";
 
 
-export default function GuestRoute() {
+interface GuestRouteProps {
+
+    role: Role;
+
+}
+
+
+const dashboardPaths: Record<Role, string> = {
+
+    ADMIN: "/admin/dashboard",
+
+    USER: "/",
+
+    VENDOR: "/vendor/dashboard",
+
+    DELIVERY_AGENT: "/delivery/dashboard"
+
+};
+
+
+export default function GuestRoute({
+    role
+}: GuestRouteProps) {
 
     const {
         account,
         isAuthenticated,
         isInitializing
-    } = useAppSelector(state => state.auth);
+    } = useAuth(role);
 
+
+    // Wait for session restoration
 
     if (isInitializing) {
 
         return (
+
             <div className="min-h-screen grid place-items-center">
+
                 Restoring session...
+
             </div>
+
         );
 
     }
 
 
-    if (isAuthenticated && account) {
+    // Check whether this role is authenticated
 
-        switch (account.role) {
+    if (
+        isAuthenticated &&
+        account?.role === role &&
+        account.status === "ACTIVE"
+    ) {
 
-            case "ADMIN":
+        return (
 
-                return (
-                    <Navigate
-                        to="/admin/dashboard"
-                        replace
-                    />
-                );
+            <Navigate
+                to={dashboardPaths[role]}
+                replace
+            />
 
-
-            case "VENDOR":
-
-                return (
-                    <Navigate
-                        to="/vendor/dashboard"
-                        replace
-                    />
-                );
-
-
-            case "USER":
-
-                return <Navigate to="/" replace />;
-
-        }
+        );
 
     }
 
+
+    // Allow access to login and registration pages
 
     return <Outlet />;
 

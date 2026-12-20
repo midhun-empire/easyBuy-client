@@ -4,13 +4,15 @@ import { createRoot } from "react-dom/client";
 
 import { Provider } from "react-redux";
 
-import { store } from "./app/store/store";
-
 import { Toaster } from "sonner";
+
+import App from "./app/App";
+
+import { store } from "./app/store/store";
 
 import AuthProvider from "./app/providers/AuthProvider";
 
-import App from "./app/App";
+import QueryProvider from "./app/providers/QueryProvider";
 
 import "./styles/globals.css";
 
@@ -23,19 +25,27 @@ createRoot(
 
         <Provider store={store}>
 
-            <AuthProvider>
+            <QueryProvider>
 
-                <App />
-                
-                  <Toaster
+                <AuthProvider>
+
+                    <App />
+
+                </AuthProvider>
+
+                <Toaster
+
                     position="top-right"
+
                     richColors
+
                     closeButton
+
                     duration={3500}
-                    theme="light"
+
                 />
 
-            </AuthProvider>
+            </QueryProvider>
 
         </Provider>
 

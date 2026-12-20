@@ -15,10 +15,8 @@ import ProfileDropdown from "./ProfileDropdown";
 
 export default function Navbar() {
 
-    const {
-        isAuthenticated,
-        isInitializing
-    } = useAppSelector(state => state.auth);
+   const { account, isAuthenticated, isInitializing } =
+    useAppSelector((state) => state.auth.USER);
 
 
     return (

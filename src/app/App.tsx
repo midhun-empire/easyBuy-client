@@ -1,4 +1,3 @@
-
 import {
     BrowserRouter,
     Routes,
@@ -18,17 +17,12 @@ import AuthPage from "../pages/auth/AuthPage";
 import AdminLoginPage from "../pages/admin/AdminLoginPage";
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
 
+import VendorManagementPage from "../pages/admin/VendorManagementPage";
 
-// Layout
-
-import AdminLayout from "../layouts/admin/AdminLayout";
+import DeliveryAgentManagementPage from "../pages/admin/DeliveryAgentManagementPage";
 
 
-// Route guards
-
-import AdminRoute from "../guards/AdminRoute";
-import CustomerRoute from "../guards/CustomerRoute";
-import GuestRoute from "../guards/GuestRoute";
+// Vendor pages
 
 import VendorAuthPage from "../pages/vendor/VendorAuthPage";
 
@@ -36,8 +30,36 @@ import VendorPendingPage from "../pages/vendor/VendorPendingPage";
 
 import VendorDashboardPage from "../pages/vendor/VendorDashboardPage";
 
+
+// Layouts
+
+import AdminLayout from "../layouts/admin/AdminLayout";
+
+
+// Route guards
+
+import AdminRoute from "../guards/AdminRoute";
+
+import CustomerRoute from "../guards/CustomerRoute";
+
+import GuestRoute from "../guards/GuestRoute";
+
 import VendorRoute from "../guards/VendorRoute";
 
+
+
+//delivery
+
+import DeliveryLoginPage from "../pages/delivery/DeliveryLoginPage";
+
+import DeliveryApplyPage from "../pages/delivery/DeliveryApplyPage";
+
+import DeliveryDashboardPage from "../pages/delivery/DeliveryDashboardPage";
+
+import DeliveryRoute from "../guards/DeliveryRoute";
+
+
+// Coming soon component
 
 function ComingSoon({ title }: { title: string }) {
 
@@ -64,6 +86,7 @@ function ComingSoon({ title }: { title: string }) {
 }
 
 
+
 export default function App() {
 
     return (
@@ -72,7 +95,10 @@ export default function App() {
 
             <Routes>
 
-                {/* Customer public routes */}
+
+                {/* ================================= */}
+                {/* CUSTOMER PUBLIC ROUTES            */}
+                {/* ================================= */}
 
                 <Route element={<CustomerRoute />}>
 
@@ -86,9 +112,12 @@ export default function App() {
                 </Route>
 
 
-                {/* Guest-only authentication routes */}
 
-                <Route element={<GuestRoute />}>
+                {/* ================================= */}
+                {/* CUSTOMER GUEST ROUTES             */}
+                {/* ================================= */}
+
+                <Route element={<GuestRoute role="USER" />}>
 
                     <Route
                         path="/login"
@@ -140,15 +169,201 @@ export default function App() {
                         }
                     />
 
+                </Route>
 
-                    {/* Admin login */}
+
+
+                {/* ================================= */}
+                {/* ADMIN GUEST ROUTES                */}
+                {/* ================================= */}
+
+                <Route element={<GuestRoute role="ADMIN" />}>
 
                     <Route
                         path="/admin/login"
                         element={<AdminLoginPage />}
                     />
 
-                    {/* Vendor authentication */}
+                </Route>
+
+
+
+                {/* ================================= */}
+                {/* ADMIN PROTECTED ROUTES            */}
+                {/* ================================= */}
+
+                <Route element={<AdminRoute />}>
+
+                    <Route
+                        path="/admin"
+                        element={<AdminLayout />}
+                    >
+
+                        {/* Default admin route */}
+
+                        <Route
+                            index
+                            element={
+                                <Navigate
+                                    to="dashboard"
+                                    replace
+                                />
+                            }
+                        />
+
+
+                        {/* Dashboard */}
+
+                        <Route
+                            path="dashboard"
+                            element={<AdminDashboardPage />}
+                        />
+
+
+                        {/* User management */}
+
+                        <Route
+                            path="users"
+                            element={
+                                <ComingSoon title="User Management" />
+                            }
+                        />
+
+
+                        {/* Vendor management */}
+
+                        <Route
+                            path="vendors"
+                            element={<VendorManagementPage />}
+                        />
+
+
+                        {/* Delivery agent management */}
+
+                        <Route
+                            path="agents"
+                            element={<DeliveryAgentManagementPage />}
+                        />
+
+
+                        {/* Product management */}
+
+                        <Route
+                            path="products"
+                            element={
+                                <ComingSoon title="Product Management" />
+                            }
+                        />
+
+
+                        {/* Order management */}
+
+                        <Route
+                            path="orders"
+                            element={
+                                <ComingSoon title="Order Management" />
+                            }
+                        />
+
+
+                        {/* Coupon management */}
+
+                        <Route
+                            path="coupons"
+                            element={
+                                <ComingSoon title="Coupon Management" />
+                            }
+                        />
+
+
+                        {/* Notifications */}
+
+                        <Route
+                            path="notifications"
+                            element={
+                                <ComingSoon title="Notifications" />
+                            }
+                        />
+
+
+                        {/* Reports */}
+
+                        <Route
+                            path="reports"
+                            element={
+                                <ComingSoon title="Reports" />
+                            }
+                        />
+
+
+                        {/* Settings */}
+
+                        <Route
+                            path="settings"
+                            element={
+                                <ComingSoon title="Settings" />
+                            }
+                        />
+
+
+                        {/* Support management */}
+
+                        <Route
+                            path="support"
+                            element={
+                                <ComingSoon title="Support Management" />
+                            }
+                        />
+
+                    </Route>
+
+                </Route>
+
+
+                {/* ===================================== */}
+                {/* DELIVERY AGENT GUEST ROUTES           */}
+                {/* ===================================== */}
+
+                <Route element={<GuestRoute role="DELIVERY_AGENT" />}>
+
+                    <Route
+                        path="/delivery/login"
+                        element={<DeliveryLoginPage />}
+                    />
+
+                </Route>
+
+
+                {/* ===================================== */}
+                {/* DELIVERY AGENT APPLICATION ROUTE      */}
+                {/* ===================================== */}
+
+                <Route
+                    path="/delivery/apply"
+                    element={<DeliveryApplyPage />}
+                />
+
+
+                {/* ===================================== */}
+                {/* DELIVERY AGENT PROTECTED ROUTES       */}
+                {/* ===================================== */}
+
+                <Route element={<DeliveryRoute />}>
+
+                    <Route
+                        path="/delivery/dashboard"
+                        element={<DeliveryDashboardPage />}
+                    />
+
+                </Route>
+
+
+
+                {/* ================================= */}
+                {/* VENDOR GUEST ROUTES               */}
+                {/* ================================= */}
+
+                <Route element={<GuestRoute role="VENDOR" />}>
 
                     <Route
                         path="/vendor/login"
@@ -203,91 +418,21 @@ export default function App() {
                 </Route>
 
 
-                {/* Protected admin routes */}
 
-                <Route element={<AdminRoute />}>
-
-                    <Route
-                        path="/admin"
-                        element={<AdminLayout />}
-                    >
-
-                        <Route
-                            index
-                            element={
-                                <Navigate
-                                    to="dashboard"
-                                    replace
-                                />
-                            }
-                        />
-
-                        <Route
-                            path="dashboard"
-                            element={<AdminDashboardPage />}
-                        />
-
-                        <Route
-                            path="users"
-                            element={<ComingSoon title="User Management" />}
-                        />
-
-                        <Route
-                            path="vendors"
-                            element={<ComingSoon title="Vendor Management" />}
-                        />
-
-                        <Route
-                            path="agents"
-                            element={<ComingSoon title="Delivery Agent Management" />}
-                        />
-
-                        <Route
-                            path="products"
-                            element={<ComingSoon title="Product Management" />}
-                        />
-
-                        <Route
-                            path="orders"
-                            element={<ComingSoon title="Order Management" />}
-                        />
-
-                        <Route
-                            path="coupons"
-                            element={<ComingSoon title="Coupon Management" />}
-                        />
-
-                        <Route
-                            path="notifications"
-                            element={<ComingSoon title="Notifications" />}
-                        />
-
-                        <Route
-                            path="reports"
-                            element={<ComingSoon title="Reports" />}
-                        />
-
-                        <Route
-                            path="settings"
-                            element={<ComingSoon title="Settings" />}
-                        />
-
-                        <Route
-                            path="support"
-                            element={<ComingSoon title="Support Management" />}
-                        />
-
-                    </Route>
-
-                </Route>
-
-
+                {/* ================================= */}
+                {/* VENDOR PENDING APPROVAL           */}
+                {/* ================================= */}
 
                 <Route
                     path="/vendor/pending-approval"
                     element={<VendorPendingPage />}
                 />
 
+
+
+                {/* ================================= */}
+                {/* VENDOR PROTECTED ROUTES           */}
+                {/* ================================= */}
 
                 <Route element={<VendorRoute />}>
 
@@ -299,12 +444,16 @@ export default function App() {
                 </Route>
 
 
-                {/* Unknown routes */}
+
+                {/* ================================= */}
+                {/* UNKNOWN ROUTES                    */}
+                {/* ================================= */}
 
                 <Route
                     path="*"
                     element={<Navigate to="/" replace />}
                 />
+
 
             </Routes>
 

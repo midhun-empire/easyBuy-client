@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom";
 
-import { useAppSelector } from "../app/store/hooks";
 
+import { useAuth } from "../features/auth/hooks/useAuth";
 
 export default function AdminRoute() {
 
@@ -9,7 +9,7 @@ export default function AdminRoute() {
         account,
         isAuthenticated,
         isInitializing
-    } = useAppSelector(state => state.auth);
+    } = useAuth("ADMIN");
 
 
     if (isInitializing) {

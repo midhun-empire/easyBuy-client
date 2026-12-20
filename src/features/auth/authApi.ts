@@ -1,8 +1,17 @@
-import { api } from "../../lib/axios";
+import { publicApi } from "../../lib/axios";
 
 import type {
-    LoginResponse
+    LoginResponse,
+    Role
 } from "./types/auth.types";
+
+
+interface LoginRequest {
+
+    email: string;
+    password: string;
+
+}
 
 
 interface RegisterRequest {
@@ -18,117 +27,145 @@ interface RegisterRequest {
 
 export const authApi = {
 
-    // Login
+    // Customer login
 
-    login: (data: {
-        email: string;
-        password: string;
-    }) =>
+    login: (data: LoginRequest) =>
 
-        api.post<LoginResponse>("/auth/login", {
-
-            ...data,
-            role: "USER"
-
-        }),
-
-        adminLogin: (data: {
-    email: string;
-    password: string;
-}) =>
-
-    api.post<LoginResponse>("/auth/login", {
-
-        email: data.email,
-        password: data.password,
-        role: "ADMIN"
-
-    }),
+        publicApi.post<LoginResponse>(
+            "/auth/login",
+            {
+                ...data,
+                role: "USER"
+            }
+        ),
 
 
-    // Registration
+    // Admin login
+
+    adminLogin: (data: LoginRequest) =>
+
+        publicApi.post<LoginResponse>(
+            "/auth/login",
+            {
+                ...data,
+                role: "ADMIN"
+            }
+        ),
+
+
+    // Vendor login
+
+    vendorLogin: (data: LoginRequest) =>
+
+        publicApi.post<LoginResponse>(
+            "/auth/login",
+            {
+                ...data,
+                role: "VENDOR"
+            }
+        ),
+
+
+    // Delivery agent login
+
+    deliveryAgentLogin: (data: LoginRequest) =>
+
+        publicApi.post<LoginResponse>(
+            "/auth/login",
+            {
+                ...data,
+                role: "DELIVERY_AGENT"
+            }
+        ),
+
+
+    // Customer registration
 
     register: (data: RegisterRequest) =>
 
-        api.post("/auth/register/user", data),
+        publicApi.post(
+            "/auth/register/user",
+            data
+        ),
+
+
+    // Vendor registration
+
+    vendorRegister: (data: RegisterRequest) =>
+
+        publicApi.post(
+            "/auth/register/vendor",
+            data
+        ),
+
+
+    // Delivery agent account registration
+
+    deliveryAgentRegister: (data: RegisterRequest) =>
+
+        publicApi.post(
+            "/auth/register/delivery-agent",
+            data
+        ),
 
 
     // Verify OTP
 
     verify: (data: Record<string, string>) =>
 
-        api.post("/auth/verify-otp", data),
+        publicApi.post(
+            "/auth/verify-otp",
+            data
+        ),
 
 
     // Resend OTP
 
     resend: (email: string) =>
 
-        api.post("/auth/resend-otp", {
-            email
-        }),
+        publicApi.post(
+            "/auth/resend-otp",
+            { email }
+        ),
 
 
     // Forgot password
 
     forgot: (email: string) =>
 
-        api.post("/auth/forgot-password", {
-            email
-        }),
+        publicApi.post(
+            "/auth/forgot-password",
+            { email }
+        ),
 
 
     // Reset password
 
     reset: (data: Record<string, string>) =>
 
-        api.post("/auth/reset-password", data),
+        publicApi.post(
+            "/auth/reset-password",
+            data
+        ),
 
 
-    // Refresh access token
+    // Refresh role-specific session
 
-    refresh: () =>
+    refreshToken: (role: Role) =>
 
-        api.post<LoginResponse>("/auth/refresh-token"),
-
-
-    // Logout
-
-    logout: () =>
-
-        api.post("/auth/logout"),
-
-        // Vendor registration
-
-vendorRegister: (data: {
-    name: string;
-    email: string;
-    phone: string;
-    password: string;
-    confirmPassword: string;
-}) =>
-
-    api.post("/auth/register/vendor", data),
+        publicApi.post<LoginResponse>(
+            "/auth/refresh-token",
+            { role }
+        ),
 
 
-// Vendor login
+    // Logout role-specific session
 
-vendorLogin: (data: {
-    email: string;
-    password: string;
-}) =>
+    logout: (role: Role) =>
 
-    api.post<LoginResponse>("/auth/login", {
-
-        ...data,
-        role: "VENDOR"
-
-    }),
-
-
-        
-
-
-        
+        publicApi.post(
+            "/auth/logout",
+            { role }
+        )
 
 };

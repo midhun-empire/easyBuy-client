@@ -9,7 +9,7 @@ import type {
 
 const baseURL =
     import.meta.env.VITE_API_BASE_URL ||
-    "http://localhost:4001/api/v1";
+    "http://localhost:4000/api/v1";
 
 
 function createApiClient(role?: Role) {

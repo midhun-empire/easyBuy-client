@@ -169,16 +169,19 @@ export default function AdminLoginPage() {
     }
 
 
-    if (account?.role === "ADMIN") {
+  if (
+    isAuthenticated &&
+    account?.role === "ADMIN" &&
+    account.status === "ACTIVE"
+) {
 
-        return (
-            <Navigate
-                to="/admin/dashboard"
-                replace
-            />
-        );
-
-    }
+    return (
+        <Navigate
+            to="/admin/dashboard"
+            replace
+        />
+    );
+}
 
 
     return (

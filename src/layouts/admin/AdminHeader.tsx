@@ -13,7 +13,7 @@ import { useAppSelector } from "../../app/store/hooks";
 export default function AdminHeader() {
 
     const account = useAppSelector(
-        state => state.auth.account
+        state => state.auth.ADMIN.account
     );
 
 

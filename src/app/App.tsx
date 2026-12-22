@@ -58,6 +58,11 @@ import DeliveryDashboardPage from "../pages/delivery/DeliveryDashboardPage";
 
 import DeliveryRoute from "../guards/DeliveryRoute";
 
+//profile 
+
+import ProfilePage from "../pages/user/ProfilePage";
+import ProtectedCustomerRoute from "../guards/ProtectedCustomerRoute";
+
 
 // Coming soon component
 
@@ -108,6 +113,16 @@ export default function App() {
                     />
 
                     {/* Add customer product and store pages here */}
+
+
+                    <Route element={<ProtectedCustomerRoute />}>
+
+                        <Route
+                            path="/profile"
+                            element={<ProfilePage />}
+                        />
+
+                    </Route>
 
                 </Route>
 

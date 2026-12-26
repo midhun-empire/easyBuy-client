@@ -14,7 +14,6 @@ import { clearCredentials } from "../store/authSlice";
 
 import type { Role } from "../types/auth.types";
 
-
 export function useLogout(
     role: Role,
     redirectTo: string = "/"
@@ -30,28 +29,20 @@ export function useLogout(
 
     const pending = useRef(false);
 
-
     // Open confirmation dialog
 
     const openDialog = () => {
-
         setIsOpen(true);
-
     };
-
 
     // Close confirmation dialog
 
     const closeDialog = () => {
 
         if (!pending.current) {
-
             setIsOpen(false);
-
         }
-
     };
-
 
     // Confirm logout
 
@@ -63,16 +54,13 @@ export function useLogout(
 
         setIsLoading(true);
 
-
         try {
 
             // Logout only the requested role
-            
+
             const logout = () => authApi.logout(role);
 
-
-            // Prevent refresh and logout from running
-            // simultaneously for the same role
+            // Prevent simultaneous refresh and logout
 
             if (navigator.locks) {
 
@@ -84,37 +72,50 @@ export function useLogout(
             } else {
 
                 await logout();
-
             }
 
-
-            // Clear only the requested role's credentials
+            // Clear role-specific Redux credentials
 
             dispatch(clearCredentials(role));
-
 
             // Identify queries belonging to this role
 
             const queryKeys: string[][] = [[role]];
 
-
-            // Existing admin query keys
+            // Admin query keys
 
             if (role === "ADMIN") {
 
                 queryKeys.push(
-                    ["admin-accounts"],
-                    ["admin-account"]
-                );
 
+                    // Vendor and delivery agent management
+
+                    ["admin-accounts"],
+                    ["admin-account"],
+
+                    // Customer management
+
+                    ["admin-users"],
+                    ["admin-user"],
+                    ["admin-user-statistics"]
+
+                );
             }
 
+            // Customer query keys
 
-            // Cancel only this role's active queries
+            if (role === "USER") {
+
+                queryKeys.push(
+                    ["user-profile"]
+                );
+            }
+
+            // Cancel ongoing queries
 
             await Promise.all(
 
-                queryKeys.map(queryKey =>
+                queryKeys.map((queryKey) =>
 
                     queryClient.cancelQueries({
                         queryKey
@@ -124,10 +125,9 @@ export function useLogout(
 
             );
 
+            // Remove cached data
 
-            // Remove only this role's cached data
-
-            queryKeys.forEach(queryKey => {
+            queryKeys.forEach((queryKey) => {
 
                 queryClient.removeQueries({
                     queryKey
@@ -135,24 +135,18 @@ export function useLogout(
 
             });
 
-
             setIsOpen(false);
 
-
             toast.success("Logged out successfully");
-
 
             navigate(redirectTo, {
                 replace: true
             });
 
-
         } catch {
 
             toast.error("Logout failed", {
-
                 description: "Please try again."
-
             });
 
         } finally {
@@ -160,24 +154,14 @@ export function useLogout(
             pending.current = false;
 
             setIsLoading(false);
-
         }
-
     };
-
 
     return {
-
         isOpen,
-
         isLoading,
-
         openDialog,
-
         closeDialog,
-
         confirmLogout
-
     };
-
 }

@@ -22,6 +22,12 @@ import VendorPendingPage from "../pages/vendor/VendorPendingPage";
 
 import VendorDashboardPage from "../pages/vendor/VendorDashboardPage";
 
+import VendorLayout from "../pages/vendor/VendorLayout";
+
+import VendorProfilePage from "../pages/vendor/VendorProfilePage";
+
+import VendorPlaceholderPage from "../pages/vendor/VendorPlaceholderPage";
+
 // Layouts
 
 import AdminLayout from "../layouts/admin/AdminLayout";
@@ -136,10 +142,7 @@ export default function App() {
 
             {/* User management */}
 
-            <Route
-              path="users"
-              element={<UserManagementPage />} 
-            />
+            <Route path="users" element={<UserManagementPage />} />
 
             {/* Vendor management */}
 
@@ -268,7 +271,64 @@ export default function App() {
         {/* ================================= */}
 
         <Route element={<VendorRoute />}>
-          <Route path="/vendor/dashboard" element={<VendorDashboardPage />} />
+          <Route path="/vendor" element={<VendorLayout />}>
+            {/* Default vendor route */}
+
+            <Route index element={<Navigate to="dashboard" replace />} />
+
+            {/* Dashboard */}
+
+            <Route path="dashboard" element={<VendorDashboardPage />} />
+
+            {/* Store profile */}
+
+            <Route path="profile" element={<VendorProfilePage />} />
+
+            {/* Product management */}
+
+            <Route
+              path="products"
+              element={
+                <VendorPlaceholderPage
+                  title="Products"
+                  service="Product Service"
+                />
+              }
+            />
+
+            {/* Order management */}
+
+            <Route
+              path="orders"
+              element={
+                <VendorPlaceholderPage title="Orders" service="Order Service" />
+              }
+            />
+
+            {/* Notifications */}
+
+            <Route
+              path="notifications"
+              element={
+                <VendorPlaceholderPage
+                  title="Notifications"
+                  service="Notification Service"
+                />
+              }
+            />
+
+            {/* Support */}
+
+            <Route
+              path="support"
+              element={
+                <VendorPlaceholderPage
+                  title="Support"
+                  service="Support Service"
+                />
+              }
+            />
+          </Route>
         </Route>
 
         {/* ================================= */}
